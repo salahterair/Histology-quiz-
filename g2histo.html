@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Histology Quiz</title>
+    <style>
+        /* General Body and Layout */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f7f6;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+        }
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background-color: #ffffff;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            margin: 20px;
+            padding: 20px 40px;
+        }
+
+        /* Header Styling */
+        .header {
+            text-align: center;
+            border-bottom: 2px solid #e0e0e0;
+            padding-bottom: 20px;
+            margin-bottom: 20px;
+        }
+        .header img {
+            width: 100%; /* Adjust size to fit the container */
+            max-width: 400px; /* Optional: set a max width */
+            height: auto;
+            margin-bottom: 10px;
+        }
+        .header h1 {
+            color: #004d99;
+            margin: 0;
+            font-size: 2em;
+        }
+        .header p {
+            color: #555;
+            margin: 5px 0 0;
+            font-size: 1.1em;
+        }
+        .header .batch {
+            font-weight: bold;
+            color: #333;
+        }
+
+        /* Quiz Styling */
+        .quiz-container {
+            display: none;
+        }
+        .quiz-container.active {
+            display: block;
+        }
+        .question-card {
+            margin-bottom: 20px;
+        }
+        .question-card h2 {
+            font-size: 1.5em;
+            color: #333;
+            margin-bottom: 15px;
+        }
+        .options-list {
+            list-style: none;
+            padding: 0;
+        }
+        .options-list li {
+            background-color: #f9f9f9;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 15px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        .options-list li:hover {
+            background-color: #f0f0f0;
+        }
+        .options-list li.correct {
+            background-color: #d4edda;
+            border-color: #c3e6cb;
+            color: #155724;
+        }
+        .options-list li.incorrect {
+            background-color: #f8d7da;
+            border-color: #f5c6cb;
+            color: #721c24;
+        }
+
+        /* Feedback and Buttons */
+        .feedback {
+            margin-top: 15px;
+            font-style: italic;
+            color: #555;
+            padding: 10px;
+            background-color: #e9ecef;
+            border-left: 5px solid #004d99;
+            display: none;
+        }
+        .quiz-controls {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+        .quiz-controls button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+        }
+        .quiz-controls button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+
+        /* Results Styling */
+        .results-container {
+            text-align: center;
+            display: none;
+            margin-top: 40px;
+        }
+        .results-container h2 {
+            color: #28a745;
+            font-size: 2.5em;
+        }
+        .results-container p {
+            font-size: 1.2em;
+            color: #333;
+        }
+        .results-container button {
+            margin-top: 20px;
+            background-color: #6c757d;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <img src="logo.JPG" alt="UMST Logo">
+            <h1>University of Medical Sciences & Technology</h1>
+            <p>Faculty of Medicine</p>
+            <p class="batch">Batch 30 & 28 Abha Center</p>
+        </div>
+
+        <div id="quiz-start-screen" class="quiz-container active">
+            <h2>Welcome to the Histology Quiz!</h2>
+            <p>This quiz contains 40 multiple-choice questions on general histology. Good luck!</p>
+            <button id="start-quiz-btn">Start Quiz</button>
+        </div>
+
+        <div id="quiz-questions-screen" class="quiz-container">
+            <div id="question-card" class="question-card">
+                <h2 id="question-text"></h2>
+                <ul id="options-list" class="options-list"></ul>
+            </div>
+            <div id="feedback" class="feedback"></div>
+            <div class="quiz-controls">
+                <button id="next-btn" disabled>Next</button>
+            </div>
+        </div>
+
+        <div id="quiz-results-screen" class="results-container">
+            <h2>Quiz Complete!</h2>
+            <p>Your score is: <span id="score-display">0</span> out of 40</p>
+            <button id="restart-btn">Restart Quiz</button>
+        </div>
+
+    </div>
+
+    <script>
+        // Quiz Data: 40 Questions with clinical applications
+        const questions = [
+            // Question 1
+            {
+                question: "Which type of epithelium is found in the lining of blood vessels and the pericardium?",
+                options: ["A) Simple cuboidal", "B) Simple squamous", "C) Stratified squamous", "D) Pseudostratified columnar"],
+                answer: "B",
+                explanation: "Simple squamous epithelium, also known as endothelium, lines blood vessels and lymphatics. It is also found in the serous membranes like the pericardium, pleura, and peritoneum."
+            },
+            // Question 2 (Clinical Scenario)
+            {
+                question: "A patient presents with celiac disease, an autoimmune disorder causing damage to the small intestine. The primary histological feature affected is the atrophy of structures designed to increase the surface area for absorption. Which structures are these?",
+                options: ["A) Cilia", "B) Desmosomes", "C) Microvilli", "D) Goblet cells"],
+                answer: "C",
+                explanation: "Celiac disease damages the villi and microvilli of the small intestine. The microvilli's primary function is to increase surface area for nutrient absorption, so their destruction leads to malabsorption and its associated symptoms."
+            },
+            // Question 3
+            {
+                question: "What is the primary function of transitional epithelium?",
+                options: ["A) Secretion", "B) Absorption", "C) Stretching and distension", "D) Protection from abrasion"],
+                answer: "C",
+                explanation: "Transitional epithelium, found in the urinary bladder and ureters, is specialized to stretch and flatten to accommodate changes in volume."
+            },
+            // Question 4 (Clinical Scenario)
+            {
+                question: "A young athlete suffers a severe tendon tear in their knee. During the healing process, a pathologist would observe a high concentration of which cells responsible for synthesizing the collagen fibers of the repair tissue?",
+                options: ["A) Osteocytes", "B) Chondrocytes", "C) Fibroblasts", "D) Adipocytes"],
+                answer: "C",
+                explanation: "Fibroblasts are the key cells in connective tissue responsible for producing collagen and other extracellular matrix components. In tendon repair, they are highly active in creating new fibrous tissue to mend the tear."
+            },
+            // Question 5
+            {
+                question: "Elastic cartilage is found in which of the following locations?",
+                options: ["A) Tracheal rings", "B) Articular surfaces of bones", "C) External ear and epiglottis", "D) Pubic symphysis"],
+                answer: "C",
+                explanation: "Elastic cartilage is characterized by the presence of elastic fibers in its matrix, providing flexibility. It is found in structures like the external ear, epiglottis, and parts of the larynx."
+            },
+            // Question 6
+            {
+                question: "Which cell type is responsible for producing the ground substance and fibers of connective tissue?",
+                options: ["A) Macrophages", "B) Plasma cells", "C) Fibroblasts", "D) Mast cells"],
+                answer: "C",
+                explanation: "Fibroblasts are the most common cells in connective tissue proper. They are responsible for synthesizing the collagen, elastin, and reticular fibers, as well as the ground substance."
+            },
+            // Question 7
+            {
+                question: "The primary function of adipose tissue is...",
+                options: ["A) Hematopoiesis", "B) Support and protection", "C) Energy storage and insulation", "D) Conduction of nerve impulses"],
+                answer: "C",
+                explanation: "Adipose tissue, or fat, is primarily for long-term energy storage, insulation, and cushioning of organs."
+            },
+            // Question 8
+            {
+                question: "Which of the following is a distinguishing feature of cardiac muscle?",
+                options: ["A) Voluntary control", "B) Presence of intercalated discs", "C) Multi-nucleated cells", "D) Lack of striations"],
+                answer: "B",
+                explanation: "Intercalated discs are unique to cardiac muscle. They are specialized junctions that connect individual cardiomyocytes, allowing for rapid signal conduction and coordinated contraction."
+            },
+            // Question 9 (Clinical Scenario)
+            {
+                question: "A patient with an autoimmune disease called myasthenia gravis experiences muscle weakness. This condition is caused by antibodies blocking acetylcholine receptors at the neuromuscular junction, affecting which type of muscle tissue?",
+                options: ["A) Smooth muscle", "B) Cardiac muscle", "C) Skeletal muscle", "D) All muscle types"],
+                answer: "C",
+                explanation: "Myasthenia gravis primarily affects voluntary skeletal muscles. The disease disrupts the communication between motor neurons and skeletal muscle fibers, leading to progressive weakness and fatigue."
+            },
+            // Question 10 (Clinical Scenario)
+            {
+                question: "A histologist examining a biopsy from a patient's thyroid gland notices the follicular cells are arranged in a single layer around a central lumen. The primary function of this type of epithelium is secretion of hormones. What is this epithelium?",
+                options: ["A) Simple squamous", "B) Stratified cuboidal", "C) Simple cuboidal", "D) Simple columnar"],
+                answer: "C",
+                explanation: "Simple cuboidal epithelium is a single layer of cube-shaped cells. It is commonly found in glands and ducts, such as the thyroid follicles and kidney tubules, where its main function is secretion or absorption."
+            },
+            // Question 11
+            {
+                question: "The lamina propria is a layer of loose connective tissue that lies beneath the epithelium of which system?",
+                options: ["A) Nervous system", "B) Endocrine system", "C) Digestive and respiratory systems", "D) Muscular system"],
+                answer: "C",
+                explanation: "The lamina propria is a component of mucosa, a membrane that lines various body cavities and is a key feature of the digestive and respiratory tracts."
+            },
+            // Question 12 (Clinical Scenario)
+            {
+                question: "During a routine medical exam, a doctor notes that a patient has a decreased bone density, a condition known as osteoporosis. This condition is primarily caused by an imbalance in bone remodeling, with a higher activity of which cell type?",
+                options: ["A) Osteoblasts", "B) Osteoclasts", "C) Osteocytes", "D) Chondrocytes"],
+                answer: "B",
+                explanation: "Osteoclasts are responsible for breaking down bone tissue. In osteoporosis, there is an over-activity of osteoclasts relative to osteoblasts, leading to a net loss of bone mass and increased fracture risk."
+            },
+            // Question 13
+            {
+                question: "What is the primary function of osteoblasts?",
+                options: ["A) Bone resorption", "B) Bone formation", "C) Storage of fat", "D) Production of blood cells"],
+                answer: "B",
+                explanation: "Osteoblasts are bone-forming cells. They secrete the organic components of the bone matrix, primarily collagen, which becomes mineralized to form new bone."
+            },
+            // Question 14 (Clinical Scenario)
+            {
+                question: "A pathologist observes a section of a joint and notices a smooth, non-vascular tissue covering the ends of the bones. A disease process that degrades this tissue, such as osteoarthritis, would cause pain and stiffness. What is this tissue?",
+                options: ["A) Fibrocartilage", "B) Elastic cartilage", "C) Articular hyaline cartilage", "D) Dense regular connective tissue"],
+                answer: "C",
+                explanation: "Articular hyaline cartilage covers the ends of bones in synovial joints. It provides a smooth surface for movement and absorbs shock. Its degradation in osteoarthritis is a major cause of joint pain."
+            },
+            // Question 15
+            {
+                question: "The central canal (Haversian canal) of an osteon contains...",
+                options: ["A) Osteocytes", "B) Bone marrow", "C) Blood vessels and nerves", "D) Chondrocytes"],
+                answer: "C",
+                explanation: "The central canal is the core of an osteon, the structural unit of compact bone. It contains the blood vessels and nerves that supply the osteocytes."
+            },
+            // Question 16 (Clinical Scenario)
+            {
+                question: "A patient is diagnosed with multiple sclerosis (MS), a demyelinating disease of the central nervous system. Which glial cell is targeted and destroyed in this condition?",
+                options: ["A) Astrocyte", "B) Oligodendrocyte", "C) Microglia", "D) Schwann cell"],
+                answer: "B",
+                explanation: "Oligodendrocytes are the cells responsible for producing the myelin sheath in the CNS. The destruction of these cells in MS leads to impaired nerve impulse conduction, causing neurological symptoms."
+            },
+            // Question 17
+            {
+                question: "Which of the following is a key feature of a neuron?",
+                options: ["A) It is incapable of generating an action potential", "B) It has a cell body (soma), dendrites, and an axon", "C) It performs phagocytosis", "D) It is only found in the peripheral nervous system"],
+                answer: "B",
+                explanation: "Neurons are the fundamental units of the nervous system, characterized by their distinct structure: a soma, dendrites to receive signals, and an axon to transmit them."
+            },
+            // Question 18
+            {
+                question: "What is the function of microvilli found on the surface of some epithelial cells?",
+                options: ["A) To move substances along the cell surface", "B) To increase the surface area for absorption", "C) To anchor cells together", "D) To provide structural support"],
+                answer: "B",
+                explanation: "Microvilli are small, finger-like projections that dramatically increase the surface area of the cell membrane, which is essential for absorption in organs like the small intestine."
+            },
+            // Question 19 (Clinical Scenario)
+            {
+                question: "A heavy smoker develops chronic bronchitis, where the lining of the respiratory tract becomes inflamed and loses its ability to clear mucus effectively. The loss of which cellular structure is most directly responsible for this impaired mucus clearance?",
+                options: ["A) Microvilli", "B) Cilia", "C) Basement membrane", "D) Keratin"],
+                answer: "B",
+                explanation: "The respiratory tract is lined with ciliated pseudostratified columnar epithelium. The cilia beat in a coordinated rhythm to move mucus and trapped particles out of the airways. Smoking damages these cilia, impairing the 'mucociliary escalator' and leading to mucus buildup."
+            },
+            // Question 20
+            {
+                question: "The main component of the basement membrane is...",
+                options: ["A) Myosin and actin", "B) Keratin", "C) Collagen IV and laminin", "D) Elastic fibers"],
+                answer: "C",
+                explanation: "The basement membrane is a thin, acellular layer that lies beneath epithelia. Its primary components are specific types of collagen (like type IV) and laminin."
+            },
+            // Question 21
+            {
+                question: "Which type of gland secretes its product through a duct onto an epithelial surface?",
+                options: ["A) Endocrine gland", "B) Exocrine gland", "C) Paracrine gland", "D) Autocrine gland"],
+                answer: "B",
+                explanation: "Exocrine glands, such as sweat glands and salivary glands, release their secretions through ducts to a body surface or a cavity."
+            },
+            // Question 22
+            {
+                question: "Reticular fibers are a type of collagen (Type III) that form a delicate network, providing support for which organs?",
+                options: ["A) Bone and cartilage", "B) Tendons and ligaments", "C) Spleen, lymph nodes, and liver", "D) Skin"],
+                answer: "C",
+                explanation: "Reticular fibers form the structural framework (stroma) of soft organs, particularly those with a lot of cell types, such as the spleen, lymph nodes, and liver."
+            },
+            // Question 23 (Clinical Scenario)
+            {
+                question: "In a patient with chronic inflammation, a biopsy shows an increased number of cells with a 'fried egg' appearance in the connective tissue. These cells are producing antibodies as part of an immune response. Which cell type is being described?",
+                options: ["A) Macrophages", "B) Neutrophils", "C) Plasma cells", "D) Mast cells"],
+                answer: "C",
+                explanation: "Plasma cells are differentiated B lymphocytes that produce antibodies. Their characteristic 'fried egg' appearance, with a prominent eccentric nucleus and basophilic cytoplasm, is a classic histological sign of an immune response."
+            },
+            // Question 24 (Clinical Scenario)
+            {
+                question: "During a bacterial infection, a doctor observes that an inflammatory response is initiated in the affected tissue. This involves the release of histamine and other inflammatory mediators from a key cell type, leading to local swelling and redness. Which cell is responsible for this immediate response?",
+                options: ["A) Plasma cells", "B) Macrophages", "C) Mast cells", "D) Fibroblasts"],
+                answer: "C",
+                explanation: "Mast cells are resident cells of connective tissue that play a central role in inflammation and allergic reactions. They release granules containing histamine and other substances that increase blood vessel permeability and attract other immune cells."
+            },
+            // Question 25
+            {
+                question: "The perichondrium is essential for the growth and maintenance of which tissue?",
+                options: ["A) Bone", "B) Tendons", "C) Cartilage", "D) Nerves"],
+                answer: "C",
+                explanation: "The perichondrium is a layer of dense irregular connective tissue that surrounds most cartilage. It contains chondroblasts and is vital for the growth and repair of cartilage."
+            },
+            // Question 26
+            {
+                question: "Which type of connective tissue is primarily composed of fibroblasts and a loose, irregular arrangement of fibers and cells?",
+                options: ["A) Dense regular connective tissue", "B) Adipose tissue", "C) Areolar connective tissue", "D) Blood"],
+                answer: "C",
+                explanation: "Areolar connective tissue is a loose connective tissue found beneath epithelia, providing support and forming a cushion for organs. It is characterized by a mix of fibers and cells."
+            },
+            // Question 27
+            {
+                question: "The primary function of goblet cells is...",
+                options: ["A) To secrete hormones", "B) To absorb nutrients", "C) To produce and secrete mucus", "D) To act as a sensory receptor"],
+                answer: "C",
+                explanation: "Goblet cells are a type of unicellular gland found in the epithelia of the respiratory and digestive tracts. Their main role is to produce and secrete mucus to protect and lubricate the surface."
+            },
+            // Question 28
+            {
+                question: "What is the name of the mature bone cells that are trapped in lacunae within the bone matrix?",
+                options: ["A) Osteoblasts", "B) Osteoclasts", "C) Osteocytes", "D) Chondrocytes"],
+                answer: "C",
+                explanation: "Osteocytes are mature bone cells that reside in small cavities called lacunae. They are responsible for maintaining the bone matrix."
+            },
+            // Question 29
+            {
+                question: "Which of the following is an example of an organ composed of smooth muscle?",
+                options: ["A) Biceps brachii muscle", "B) The heart", "C) Walls of the intestine and blood vessels", "D) Diaphragm"],
+                answer: "C",
+                explanation: "Smooth muscle is found in the walls of internal organs like the intestine, stomach, and blood vessels. It is involuntary and lacks striations."
+            },
+            // Question 30
+            {
+                question: "What is the correct order of the layers of the epidermis, from superficial to deep?",
+                options: ["A) Corneum, Granulosum, Spinosum, Basale", "B) Corneum, Lucidum, Granulosum, Spinosum, Basale", "C) Basale, Spinosum, Granulosum, Lucidum, Corneum", "D) Lucidum, Granulosum, Corneum, Spinosum, Basale"],
+                answer: "B",
+                explanation: "The correct order of the layers of the epidermis in thick skin is: Stratum Corneum, Stratum Lucidum, Stratum Granulosum, Stratum Spinosum, and Stratum Basale."
+            },
+            // Question 31 (Clinical Scenario)
+            {
+                question: "A patient undergoes a skin graft. The surgeon must ensure that the transplanted tissue, which includes a robust network of collagen fibers providing tensile strength, is properly integrated. This layer of the skin is primarily composed of which tissue type?",
+                options: ["A) Stratified squamous epithelium", "B) Dense irregular connective tissue", "C) Reticular connective tissue", "D) Areolar connective tissue"],
+                answer: "B",
+                explanation: "The dermis is composed primarily of dense irregular connective tissue. This tissue provides the skin with its strength and elasticity, making it crucial for procedures like skin grafts where the tissue must withstand tension from multiple directions."
+            },
+            // Question 32 (Clinical Scenario)
+            {
+                question: "A patient with a herniated intervertebral disc is experiencing severe back pain. The disc's outer layer has ruptured, leading to compression of a nerve root. This outer layer is primarily composed of which resilient tissue?",
+                options: ["A) Hyaline cartilage", "B) Elastic cartilage", "C) Fibrocartilage", "D) Dense regular connective tissue"],
+                answer: "C",
+                explanation: "Fibrocartilage, found in intervertebral discs, pubic symphysis, and menisci, is characterized by its high tensile strength and ability to resist compression. Its structure makes it ideal for supporting heavy loads and absorbing shock, but a rupture can cause significant clinical issues."
+            },
+            // Question 33
+            {
+                question: "The epiglottis is a structure composed primarily of which type of cartilage?",
+                options: ["A) Hyaline cartilage", "B) Elastic cartilage", "C) Fibrocartilage", "D) Bone"],
+                answer: "B",
+                explanation: "The epiglottis, which prevents food from entering the trachea, is made of elastic cartilage. This gives it the flexibility to fold over the larynx during swallowing."
+            },
+            // Question 34
+            {
+                question: "Which of the following is a characteristic of endocrine glands?",
+                options: ["A) They release secretions through ducts", "B) They have no ducts and secrete hormones directly into the bloodstream", "C) They are exclusively found in the skin", "D) Their secretions are always enzymes"],
+                answer: "B",
+                explanation: "Endocrine glands are ductless glands. They secrete their products, which are called hormones, directly into the interstitial fluid and then into the bloodstream to act on distant target cells."
+            },
+            // Question 35 (Clinical Scenario)
+            {
+                question: "In a patient with a bone fracture, what is the primary role of the osteoblasts in the healing process?",
+                options: ["A) To reabsorb old bone fragments", "B) To form a new bone matrix", "C) To store lipids for energy", "D) To release calcium into the bloodstream"],
+                answer: "B",
+                explanation: "After a fracture, osteoblasts are recruited to the site to synthesize new bone matrix, which eventually becomes mineralized to form a callus. This process, known as ossification, is crucial for repairing the broken bone."
+            },
+            // Question 36
+            {
+                question: "What is the function of Cilia?",
+                options: ["A) Increasing surface area for absorption", "B) Moving fluids or particles across the cell surface", "C) Anchoring cells to the basement membrane", "D) Allowing cells to stretch"],
+                answer: "B",
+                explanation: "Cilia are hair-like projections that beat in a coordinated rhythm to move substances, such as mucus and trapped particles in the respiratory tract or the ovum in the fallopian tube."
+            },
+            // Question 37 (Clinical Scenario)
+            {
+                question: "A biopsy of a patient's lymph node reveals a disruption in the supportive framework, or stroma, which holds the immune cells in place. This framework is primarily composed of which delicate fibers?",
+                options: ["A) Collagen type I", "B) Elastic fibers", "C) Reticular fibers", "D) Keratin"],
+                answer: "C",
+                explanation: "Reticular fibers form the delicate, mesh-like stroma of soft lymphoid organs like the spleen and lymph nodes. This network provides the structural support for the immune cells within the tissue."
+            },
+            // Question 38
+            {
+                question: "Which type of muscle tissue is responsible for peristalsis in the gastrointestinal tract?",
+                options: ["A) Skeletal muscle", "B) Cardiac muscle", "C) Smooth muscle", "D) All of the above"],
+                answer: "C",
+                explanation: "Peristalsis, the wave-like muscle contractions that move food through the digestive tract, is a function of the involuntary smooth muscle in the walls of the intestines."
+            },
+            // Question 39
+            {
+                question: "What is the primary role of an osteoclast?",
+                options: ["A) Building new bone", "B) Storing calcium", "C) Breaking down bone tissue (resorption)", "D) Producing blood cells"],
+                answer: "C",
+                explanation: "Osteoclasts are large, multi-nucleated cells that are responsible for bone resorption, the process of breaking down bone tissue. This is crucial for bone remodeling and calcium homeostasis."
+            },
+            // Question 40
+            {
+                question: "The choroid plexus, which produces cerebrospinal fluid (CSF), is lined by which type of epithelium?",
+                options: ["A) Simple cuboidal epithelium", "B) Simple squamous epithelium", "C) Pseudostratified columnar epithelium", "D) Transitional epithelium"],
+                answer: "A",
+                explanation: "The choroid plexus is lined by a specialized simple cuboidal epithelium, which is responsible for the secretion of cerebrospinal fluid (CSF)."
+            }
+        ];
+
+        // Global variables
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let answered = false;
+
+        // Get DOM elements
+        const startScreen = document.getElementById('quiz-start-screen');
+        const questionScreen = document.getElementById('quiz-questions-screen');
+        const resultsScreen = document.getElementById('quiz-results-screen');
+        const startButton = document.getElementById('start-quiz-btn');
+        const nextButton = document.getElementById('next-btn');
+        const restartButton = document.getElementById('restart-btn');
+        const questionText = document.getElementById('question-text');
+        const optionsList = document.getElementById('options-list');
+        const feedbackElement = document.getElementById('feedback');
+        const scoreDisplay = document.getElementById('score-display');
+
+        // Event listeners
+        startButton.addEventListener('click', startQuiz);
+        nextButton.addEventListener('click', nextQuestion);
+        restartButton.addEventListener('click', restartQuiz);
+
+        // Functions
+        function startQuiz() {
+            startScreen.classList.remove('active');
+            questionScreen.classList.add('active');
+            currentQuestionIndex = 0;
+            score = 0;
+            showQuestion();
+        }
+
+        function showQuestion() {
+            answered = false;
+            const question = questions[currentQuestionIndex];
+            questionText.textContent = `Q${currentQuestionIndex + 1}: ${question.question}`;
+            optionsList.innerHTML = ''; // Clear previous options
+            feedbackElement.style.display = 'none';
+            nextButton.disabled = true;
+
+            question.options.forEach(option => {
+                const li = document.createElement('li');
+                li.textContent = option;
+                li.addEventListener('click', () => selectOption(li, option, question.answer, question.explanation));
+                optionsList.appendChild(li);
+            });
+        }
+
+        function selectOption(selectedLi, selectedOption, correctAnswer, explanation) {
+            if (answered) return;
+            answered = true;
+            nextButton.disabled = false;
+
+            const selectedAnswer = selectedOption.charAt(0);
+            const allOptions = optionsList.querySelectorAll('li');
+
+            allOptions.forEach(li => {
+                const optionChar = li.textContent.charAt(0);
+                if (optionChar === correctAnswer) {
+                    li.classList.add('correct');
+                }
+                if (li === selectedLi && selectedAnswer !== correctAnswer) {
+                    li.classList.add('incorrect');
+                }
+            });
+
+            if (selectedAnswer === correctAnswer) {
+                score++;
+            }
+
+            feedbackElement.textContent = explanation;
+            feedbackElement.style.display = 'block';
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < questions.length) {
+                showQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            questionScreen.classList.remove('active');
+            resultsScreen.classList.add('active');
+            scoreDisplay.textContent = score;
+        }
+
+        function restartQuiz() {
+            resultsScreen.classList.remove('active');
+            startScreen.classList.add('active');
+        }
+    </script>
+</body>
+</html>
